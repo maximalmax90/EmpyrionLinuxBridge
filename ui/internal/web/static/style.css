@@ -967,6 +967,7 @@ tr.cfgfile-row.ext-yaml { background: color-mix(in srgb, var(--cfg-yaml) 16%, tr
 .history-table th.hist-col-highlight,
 .history-table td.hist-col-highlight { background: rgba(59, 130, 246, 0.14); }
 .players-table tr.online td:nth-child(1) { color: var(--ok); font-weight: 500; }
+.players-table tr.banned td:nth-child(1) { color: var(--danger); font-weight: 500; }
 .players-table tr.htmx-request { opacity: 0.5; cursor: wait; }
 .steamid { color: var(--text-dim); font-size: 11px; }
 .empty { color: var(--text-dim); font-style: italic; padding: 10px; }

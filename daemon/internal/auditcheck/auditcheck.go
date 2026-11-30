@@ -22,8 +22,6 @@ const (
 
 	maxWalkSpeedMps = 10000.0
 
-	maxFuelPercent = 100.0
-
 	maxExpPerMinute = 40000.0
 
 	maxUpgradeJump = 200
@@ -53,7 +51,6 @@ var (
 	lastPos       = map[string]lastSeen{}
 	lastProgress  = map[string]progressSample{}
 	adminEditAt   = map[string]time.Time{}
-	flaggedFuel   = map[int]bool{}
 	flaggedStacks = map[string]int{}
 )
 
@@ -88,7 +85,6 @@ func PollOnce(cfg config.Config, mod *modclient.Client) error {
 		checkPositionJumps(cfg, players)
 	}
 	if s.Audit.InventoryFuelAnomaly {
-		checkFuelAnomalies(cfg, mod)
 		checkStackAnomalies(cfg, mod, players)
 	}
 	if s.Audit.ProgressJump {
@@ -180,45 +176,6 @@ func checkPositionJumps(cfg config.Config, players []modclient.Player) {
 		summary := fmt.Sprintf("sudden position jump for %s: %.0f m/s (over %.0fs)", p.Name, speed, dt)
 		if err := audit.Record(cfg, audit.CategoryPositionJump, p.SteamId, summary, ""); err != nil {
 			log.Printf("audit: position jump: %v", err)
-		}
-	}
-}
-
-func checkFuelAnomalies(cfg config.Config, mod *modclient.Client) {
-	list, err := mod.AllStructures(modclient.AllStructuresMaxAge)
-	if err != nil {
-		log.Printf("auditcheck: /structures/all: %v", err)
-		return
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	seen := map[int]bool{}
-	for _, item := range list {
-		st, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		id, _ := st["id"].(float64)
-		fuel, _ := st["fuel"].(float64)
-		name, _ := st["name"].(string)
-		seen[int(id)] = true
-		if fuel <= maxFuelPercent {
-			delete(flaggedFuel, int(id))
-			continue
-		}
-		if flaggedFuel[int(id)] {
-			continue
-		}
-		flaggedFuel[int(id)] = true
-		summary := fmt.Sprintf("fuel of structure %q (id %d) exceeds 100%%: %.0f%%", name, int(id), fuel)
-		if err := audit.Record(cfg, audit.CategoryInventoryFuelAnomaly, "", summary, ""); err != nil {
-			log.Printf("audit: fuel anomaly: %v", err)
-		}
-	}
-
-	for id := range flaggedFuel {
-		if !seen[id] {
-			delete(flaggedFuel, id)
 		}
 	}
 }

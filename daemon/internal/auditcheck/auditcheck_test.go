@@ -32,7 +32,6 @@ func resetState() {
 	lastPos = map[string]lastSeen{}
 	lastProgress = map[string]progressSample{}
 	adminEditAt = map[string]time.Time{}
-	flaggedFuel = map[int]bool{}
 	flaggedStacks = map[string]int{}
 	mu.Unlock()
 	modclient.ResetAllStructuresCache()
@@ -122,79 +121,6 @@ func TestCheckPositionJumps_SkipsOfflineAndMissingInfo(t *testing.T) {
 	}
 	if len(events) != 0 {
 		t.Fatalf("оффлайн-игрок и игрок без Info должны игнорироваться, получили %d событий", len(events))
-	}
-}
-
-func TestCheckFuelAnomalies_FlagsOverCapacityAndDedupes(t *testing.T) {
-	resetState()
-	cfg := testCfg(t)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`[{"id": 7, "name": "Base1", "fuel": 150}]`))
-	}))
-	defer srv.Close()
-	c := modclient.New(srv.URL)
-
-	checkFuelAnomalies(cfg, c)
-	checkFuelAnomalies(cfg, c)
-
-	events, err := audit.Recent(cfg, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(events) != 1 || events[0].Category != audit.CategoryInventoryFuelAnomaly {
-		t.Fatalf("ожидали 1 событие (дедуп повторного тика), получили %+v", events)
-	}
-}
-
-func TestCheckFuelAnomalies_NoOpAtOrUnderCapacity(t *testing.T) {
-	resetState()
-	cfg := testCfg(t)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`[{"id": 7, "name": "Base1", "fuel": 100}]`))
-	}))
-	defer srv.Close()
-
-	checkFuelAnomalies(cfg, modclient.New(srv.URL))
-
-	events, err := audit.Recent(cfg, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(events) != 0 {
-		t.Fatalf("100%% — предел, не превышение, событий быть не должно, получили %d", len(events))
-	}
-}
-
-func TestCheckFuelAnomalies_ReflagsAfterDroppingBelowAndRisingAgain(t *testing.T) {
-	resetState()
-	cfg := testCfg(t)
-	responses := []string{
-		`[{"id": 7, "name": "Base1", "fuel": 150}]`,
-		`[{"id": 7, "name": "Base1", "fuel": 50}]`,
-		`[{"id": 7, "name": "Base1", "fuel": 150}]`,
-	}
-	tick := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(responses[tick]))
-		tick++
-	}))
-	defer srv.Close()
-	c := modclient.New(srv.URL)
-
-	for range responses {
-		modclient.ResetAllStructuresCache()
-		checkFuelAnomalies(cfg, c)
-	}
-
-	events, err := audit.Recent(cfg, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(events) != 2 {
-		t.Fatalf("превышение/сброс/превышение снова — ожидали 2 отдельных события, получили %d: %+v", len(events), events)
 	}
 }
 

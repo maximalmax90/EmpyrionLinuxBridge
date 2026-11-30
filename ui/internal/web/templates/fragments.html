@@ -22,7 +22,7 @@
   </tr></thead>
   <tbody>
   {{range .}}
-    <tr class="{{if .Online}}online{{else}}offline{{end}}" data-steamid="{{.SteamId}}"
+    <tr class="{{if .Online}}online{{else}}offline{{end}}{{if .BannedUntil}} banned{{end}}" data-steamid="{{.SteamId}}"
         hx-get="/action/player?entityId={{.EntityId}}&amp;steamId={{.SteamId}}&amp;name={{.Name}}"
         hx-target="#inventory-section" hx-swap="innerHTML" hx-trigger="click[rowClickOk(event)]"
         hx-on::after-request="showInventoryPanel(); rememberPlayer(this)" style="cursor:pointer">
