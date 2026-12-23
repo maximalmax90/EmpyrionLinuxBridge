@@ -58,7 +58,7 @@ func List(cfg config.Config) ([]Faction, error) {
 	return out, nil
 }
 
-const pollInterval = 15 * time.Second
+const pollInterval = 60 * time.Second
 
 var (
 	bgCacheMu sync.RWMutex

@@ -98,7 +98,7 @@ func FetchCached(cfg config.Config, ttl time.Duration) (Info, error) {
 	return info, nil
 }
 
-const pollInterval = 15 * time.Second
+const pollInterval = 60 * time.Second
 
 var (
 	bgCacheMu sync.RWMutex

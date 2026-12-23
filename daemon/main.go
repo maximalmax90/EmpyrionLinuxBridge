@@ -103,9 +103,24 @@ func main() {
 	go scriptqueue.RunPoller(cfg, mod)
 	go scheduler.RunPoller(cfg, mod)
 
-	go watchdog.RunWatchdog(cfg, func() error {
-		_, err := mod.Players()
-		return err
+	go watchdog.RunWatchdog(cfg, watchdog.ModHooks{
+		OnlinePlayers: func() (int, error) {
+			players, err := mod.Players()
+			if err != nil {
+				return 0, err
+			}
+			n := 0
+			for _, p := range players {
+				if p.Online {
+					n++
+				}
+			}
+			return n, nil
+		},
+		SaveAndExit: func() error {
+			_, err := mod.Post("/server/saveandexit", map[string]any{})
+			return err
+		},
 	})
 
 	if s, err := settings.Load(cfg.SettingsFile); err != nil {

@@ -49,6 +49,7 @@ func (c *Client) Command(cmd string, timeout time.Duration) (string, error) {
 	}
 
 	if cmd == "" {
+		logout(conn)
 		return login, nil
 	}
 
@@ -59,6 +60,7 @@ func (c *Client) Command(cmd string, timeout time.Duration) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("telnet read response: %w", err)
 	}
+	logout(conn)
 	return out, nil
 }
 
@@ -101,7 +103,23 @@ func (c *Client) Commands(cmds []string, timeout time.Duration) ([]string, error
 		}
 		out[i] = resp
 	}
+	logout(conn)
 	return out, nil
+}
+
+const logoutWait = 2 * time.Second
+
+func logout(conn net.Conn) {
+	if _, err := conn.Write([]byte("exit\n")); err != nil {
+		return
+	}
+	conn.SetReadDeadline(time.Now().Add(logoutWait))
+	buf := make([]byte, 4096)
+	for {
+		if _, err := conn.Read(buf); err != nil {
+			return
+		}
+	}
 }
 
 func readQuiet(conn net.Conn) (string, error) {

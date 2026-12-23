@@ -11,7 +11,7 @@ import (
 	"elb/daemon/internal/config"
 )
 
-const Version = "0.0.115"
+const Version = "0.0.116"
 
 type Identity struct {
 	ServerName    string `json:"serverName"`

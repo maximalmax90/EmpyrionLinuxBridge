@@ -2314,6 +2314,13 @@ namespace ElbMod
                 return;
             }
 
+            if (path == "/server/saveandexit" && req.HttpMethod == "POST")
+            {
+                LegacyRequest(CmdId.Request_ConsoleCommand, new PString("saveandexit 0"), waitForResponse: false);
+                WriteJson(resp, new { ok = true });
+                return;
+            }
+
             if (path == "/structures/move" && req.HttpMethod == "POST")
             {
                 var body = ReadJson<StructureMoveBody>(req);
